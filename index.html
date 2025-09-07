@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ギャラクシータイピングバトル</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 10px;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .game-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            width: 90%;
+            max-width: 900px;
+            margin: auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: clamp(24px, 5vw, 48px);
+            color: #00ffff;
+            text-shadow: 0 0 20px #00ffff;
+            margin-bottom: 15px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px #00ffff; }
+            50% { text-shadow: 0 0 30px #00ffff, 0 0 40px #0088ff; }
+        }
+
+        /* UFOの種類 */
+        .ufo-container {
+            position: absolute;
+            top: 20%;
+            left: -120px;
+            width: 100px;
+            height: 60px;
+            z-index: 5;
+        }
+
+        .ufo {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            animation: hover 2s ease-in-out infinite;
+        }
+
+        /* UFOタイプ1: 普通のUFO (100点) */
+        .ufo-type-1 {
+            background: linear-gradient(to bottom, #888, #333);
+            border-radius: 50% 50% 20% 20%;
+            box-shadow: 0 5px 20px rgba(255, 255, 0, 0.5);
+        }
+        .ufo-type-1::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 30px;
+            width: 40px;
+            height: 20px;
+            background: rgba(0, 255, 255, 0.8);
+            border-radius: 50% 50% 0 0;
+            box-shadow: 0 0 15px #00ffff;
+        }
+
+        /* UFOタイプ2: 速いUFO (200点) */
+        .ufo-type-2 {
+            background: linear-gradient(to bottom, #ff6600, #cc0000);
+            border-radius: 10% 10% 50% 50%;
+            box-shadow: 0 5px 25px rgba(255, 100, 0, 0.8);
+            transform: scaleX(1.2);
+        }
+        .ufo-type-2::before {
+            content: '⚡';
+            position: absolute;
+            top: 10px;
+            left: 40px;
+            font-size: 30px;
+            animation: flash 0.5s infinite;
+        }
+
+        /* UFOタイプ3: 金のUFO (300点) */
+        .ufo-type-3 {
+            background: linear-gradient(to bottom, #ffcc00, #ff9900);
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(255, 204, 0, 0.9);
+        }
+        .ufo-type-3::before {
+            content: '★';
+            position: absolute;
+            top: 15px;
+            left: 35px;
+            font-size: 30px;
+            color: white;
+            animation: spin 2s linear infinite;
+        }
+
+        /* UFOタイプ4: ボスUFO (500点) */
+        .ufo-type-4 {
+            background: linear-gradient(to bottom, #9900ff, #4400aa);
+            border-radius: 20% 20% 40% 40%;
+            box-shadow: 0 0 40px rgba(153, 0, 255, 0.9);
+            transform: scale(1.3);
+        }
+        .ufo-type-4::before {
+            content: '👾';
+            position: absolute;
+            top: 10px;
+            left: 35px;
+            font-size: 35px;
+        }
+
+        /* UFOタイプ5: レアUFO (1000点) */
+        .ufo-type-5 {
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00, #ff00ff);
+            background-size: 400% 400%;
+            animation: rainbow 3s ease infinite, hover 2s ease-in-out infinite;
+            border-radius: 50% 50% 30% 30%;
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.9);
+            transform: scale(1.5);
+        }
+        .ufo-type-5::before {
+            content: '💎';
+            position: absolute;
+            top: 15px;
+            left: 35px;
+            font-size: 35px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes hover {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes flyAcross {
+            0% { left: -120px; }
+            100% { left: 110%; }
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.5) rotate(180deg); opacity: 0.8; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .laser {
+            position: absolute;
+            height: 3px;
+            background: linear-gradient(to right, transparent, #ff0000, #ffff00);
+            box-shadow: 0 0 10px #ff0000;
+            animation: shoot 0.3s linear;
+            z-index: 15;
+        }
+
+        @keyframes shoot {
+            0% { width: 0; opacity: 0; }
+            50% { width: 300px; opacity: 1; }
+            100% { width: 600px; opacity: 0; }
+        }
+
+        .explosion {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffff00, #ff6600, #ff0000, transparent);
+            animation: boom 0.6s ease-out;
+            z-index: 20;
+        }
+
+        @keyframes boom {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        /* HP表示 */
+        .hp-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #ff0000;
+            z-index: 15;
+        }
+
+        .hp-bar {
+            width: 150px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(to right, #ff0000, #ff6600);
+            transition: width 0.5s;
+            box-shadow: 0 0 10px #ff0000;
+        }
+
+        .hp-text {
+            font-size: 14px;
+            color: #ff6600;
+            font-weight: bold;
+        }
+
+        /* ダメージ表示 */
+        .damage {
+            position: absolute;
+            color: #ff0000;
+            font-size: 30px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff0000;
+            animation: damage-float 1s ease-out;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        @keyframes damage-float {
+            0% { 
+                transform: translateY(0);
+                opacity: 1;
+            }
+            100% { 
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+        }
+
+        /* 攻撃ポイント表示 */
+        .attack-points {
+            position: absolute;
+            color: #00ff00;
+            font-size: 40px;
+            font-weight: bold;
+            text-shadow: 0 0 15px #00ff00;
+            animation: points-pop 1s ease-out;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        @keyframes points-pop {
+            0% { 
+                transform: scale(0);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.5);
+            }
+            100% { 
+                transform: scale(0.8) translateY(-30px);
+                opacity: 0;
+            }
+        }
+
+        .word-display {
+            font-size: clamp(20px, 4vw, 36px);
+            margin: 20px 0;
+            letter-spacing: 2px;
+            color: #ffff00;
+            text-shadow: 0 0 10px #ffff00;
+            min-height: 60px;
+            font-weight: bold;
+            padding: 10px;
+        }
+
+        .typed-chars {
+            color: #666;
+            text-decoration: line-through;
+        }
+
+        .current-char {
+            color: #00ff00;
+            font-size: 1.2em;
+            text-shadow: 0 0 20px #00ff00;
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .romaji-hint {
+            font-size: clamp(14px, 2vw, 20px);
+            color: #00ff00;
+            margin-top: -10px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .input-box {
+            font-size: clamp(20px, 4vw, 36px);
+            padding: 10px 20px;
+            border: 3px solid #00ffff;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            text-align: center;
+            width: 80%;
+            max-width: 500px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-box:focus {
+            box-shadow: 0 0 20px #00ffff;
+            transform: scale(1.05);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            font-size: clamp(14px, 2.5vw, 24px);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: rgba(0, 255, 255, 0.2);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-box span {
+            color: #ffff00;
+            font-weight: bold;
+            font-size: clamp(18px, 3vw, 32px);
+            display: block;
+        }
+
+        .start-btn {
+            font-size: clamp(18px, 3vw, 28px);
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #00ffff, #0088ff);
+            border: none;
+            border-radius: 50px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.4);
+            margin-top: 10px;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 255, 255, 0.6);
+        }
+
+        .start-btn:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            font-size: clamp(16px, 3vw, 28px);
+            margin-top: 15px;
+            min-height: 30px;
+        }
+
+        .correct {
+            color: #00ff00;
+            animation: pulse 0.5s;
+        }
+
+        .incorrect {
+            color: #ff0000;
+            animation: shake 0.5s;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .stars {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .level-indicator {
+            font-size: clamp(20px, 3.5vw, 32px);
+            color: #ff00ff;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #ff00ff;
+        }
+
+        .combo-display {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            font-size: clamp(20px, 3vw, 36px);
+            color: #ff6600;
+            font-weight: bold;
+            text-shadow: 0 0 15px #ff6600;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+
+        .combo-display.show {
+            opacity: 1;
+        }
+
+        .difficulty-notice {
+            font-size: clamp(12px, 2vw, 18px);
+            color: #ff0000;
+            margin-top: 10px;
+            text-shadow: 0 0 5px #ff0000;
+        }
+
+        .time-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background: linear-gradient(to right, #00ff00, #ffff00, #ff0000);
+            transition: width 0.1s linear;
+            z-index: 11;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 15px;
+            }
+            
+            .word-display {
+                letter-spacing: 1px;
+                font-size: clamp(16px, 3.5vw, 28px);
+            }
+            
+            .stats {
+                flex-direction: column;
+            }
+            
+            .stat-box {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <!-- HP表示 -->
+    <div class="hp-container">
+        <div class="hp-text">プレイヤーHP</div>
+        <div class="hp-bar">
+            <div class="hp-fill" id="hpFill" style="width: 100%"></div>
+        </div>
+    </div>
+    
+    <div class="game-container">
+        <h1>ギャラクシータイピングバトル</h1>
+        
+        <div class="level-indicator" id="levelIndicator">レベル 1</div>
+        
+        <div class="word-display" id="wordDisplay">
+            ゲームをはじめよう！
+        </div>
+        
+        <div class="romaji-hint" id="romajiHint"></div>
+        
+        <input type="text" class="input-box" id="inputBox" placeholder="ここにタイプしてね" disabled>
+        
+        <div class="stats">
+            <div class="stat-box">
+                スコア: <span id="score">0</span>
+            </div>
+            <div class="stat-box">
+                タイム: <span id="timer">60</span>秒
+            </div>
+            <div class="stat-box">
+                せいかい: <span id="correct">0</span>
+            </div>
+        </div>
+        
+        <button class="start-btn" id="startBtn" onclick="startGame()">スペースキーでスタート</button>
+        
+        <div class="message" id="message"></div>
+        <div class="difficulty-notice">※UFOをたおしてちきゅうをまもれ！</div>
+        
+        <div class="time-bar" id="timeBar" style="width: 0%"></div>
+    </div>
+    
+    <div class="combo-display" id="comboDisplay">コンボ x0</div>
+
+    <script>
+        // 文章リスト（レベル別）
+        const wordLists = {
+            1: [
+                'わたしはうちゅうじんだ',
+                'おじいさんはやまへしばかりに',
+                'きょうはてんきがよい',
+                'ともだちとこうえんであそぶ',
+                'あしたはがっこうがやすみだ',
+                'おかあさんがりょうりをつくる',
+                'ねこがにわでひなたぼっこ',
+                'ほんをよむのがすきです',
+                'じてんしゃでかいものにいく',
+                'よるはほしがきれいだ'
+            ],
+            2: [
+                'むかしむかしあるところに',
+                'でんしゃでとうきょうへいきました',
+                'あめがふってきたのでかさをさした',
+                'たんじょうびにけーきをたべる',
+                'ぷーるでおよぐのがだいすき',
+                'にほんのぶんかをべんきょうする',
+                'こんぴゅーたーでげーむをする',
+                'うちゅうせんでつきにいきたい',
+                'ろぼっとがしゅくだいをてつだう',
+                'いんたーねっとでかいものをした'
+            ],
+            3: [
+                'きょうはとてもあついひでした',
+                'がっこうのぐらうんどでさっかーをした',
+                'としょかんでほんをかりてきました',
+                'おばあちゃんのいえにあそびにいった',
+                'なつやすみのしゅくだいがたくさんある',
+                'ぴあのをひくのがじょうずになった',
+                'あたらしいすまーとふぉんがほしい',
+                'でぃずにーらんどにいきたいです',
+                'ちきゅうおんだんかがしんぱいだ',
+                'みらいのくるまはそらをとぶ'
+            ],
+            4: [
+                'ぷろぐらみんぐをべんきょうしています',
+                'おりんぴっくでにほんががんばった',
+                'あーてぃふぃしゃるいんてりじぇんす',
+                'さすていなぶるなしゃかいをつくろう',
+                'いんたーなしょなるすくーるにかよう',
+                'えれきぎたーをえんそうするのがゆめ',
+                'ばーちゃるりありてぃーをたいけんした',
+                'こみゅにけーしょんがたいせつです',
+                'ちゃれんじすることがだいじだとおもう',
+                'てくのろじーのしんぽはすごい'
+            ],
+            5: [
+                'とらんすふぉーめーしょんがひつようだ',
+                'でもんすとれーしょんをみにいきました',
+                'いのべーしょんでせかいをかえよう',
+                'ぷれぜんてーしょんがじょうずになった',
+                'こらぼれーしょんでもんだいをかいけつ',
+                'あくせられーしょんぷろぐらむにさんか',
+                'いんすぴれーしょんをうけました',
+                'こんぺてぃしょんでゆうしょうした',
+                'しんくろないぜーしょんがかんぺき',
+                'ぐろーばらいぜーしょんのじだい'
+            ]
+        };
+
+        // UFOの種類と得点
+        const ufoTypes = [
+            { type: 1, points: 100, speed: 1, hp: 10, name: 'ノーマルUFO' },
+            { type: 2, points: 200, speed: 1.5, hp: 15, name: 'スピードUFO' },
+            { type: 3, points: 300, speed: 1.2, hp: 20, name: 'ゴールドUFO' },
+            { type: 4, points: 500, speed: 0.8, hp: 30, name: 'ボスUFO' },
+            { type: 5, points: 1000, speed: 2, hp: 25, name: 'レインボーUFO' }
+        ];
+
+        let score = 0;
+        let timeLeft = 60;
+        let correctCount = 0;
+        let currentWord = '';
+        let currentRomaji = '';
+        let gameActive = false;
+        let level = 1;
+        let combo = 0;
+        let timerInterval;
+        let currentUfo = null;
+        let currentUfoData = null;
+        let ufoTimer = null;
+        let wordStartTime = 0;
+        let playerHp = 100;
+        let typedIndex = 0;
+        let currentInputRomaji = '';
+        let hasError = false;
+        let currentRomajiHint = '';
+
+        // 音を再生する関数（Web Audio API）
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'type':
+                    // タイピング音（高い音）
+                    oscillator.frequency.value = 800;
+                    gainNode.gain.value = 0.1;
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.05);
+                    break;
+                case 'miss':
+                    // ミス音（ぽ～ん）
+                    oscillator.frequency.value = 200;
+                    gainNode.gain.value = 0.3;
+                    oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.2);
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    break;
+                case 'correct':
+                    // 正解音（キラーン）
+                    oscillator.frequency.value = 1000;
+                    gainNode.gain.value = 0.2;
+                    oscillator.frequency.exponentialRampToValueAtTime(2000, audioContext.currentTime + 0.1);
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+            }
+        }
+
+        // 星を作る関数
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // UFOを作る関数
+        function createUfo() {
+            if (currentUfo) {
+                currentUfo.remove();
+            }
+            
+            // ランダムにUFOタイプを選択（レベルが高いほどレアUFOが出やすい）
+            const random = Math.random();
+            let selectedUfo;
+            
+            if (level >= 4 && random < 0.1) {
+                selectedUfo = ufoTypes[4]; // レアUFO
+            } else if (level >= 3 && random < 0.2) {
+                selectedUfo = ufoTypes[3]; // ボスUFO
+            } else if (level >= 2 && random < 0.3) {
+                selectedUfo = ufoTypes[2]; // ゴールドUFO
+            } else if (random < 0.5) {
+                selectedUfo = ufoTypes[1]; // スピードUFO
+            } else {
+                selectedUfo = ufoTypes[0]; // ノーマルUFO
+            }
+            
+            currentUfoData = selectedUfo;
+            
+            const ufoContainer = document.createElement('div');
+            ufoContainer.className = 'ufo-container';
+            ufoContainer.style.top = (20 + Math.random() * 30) + '%';
+            
+            const ufo = document.createElement('div');
+            ufo.className = `ufo ufo-type-${selectedUfo.type}`;
+            ufoContainer.appendChild(ufo);
+            
+            document.body.appendChild(ufoContainer);
+            currentUfo = ufoContainer;
+            
+            // UFOを画面を横切らせる
+            const baseTime = 8000 - (level * 1000);
+            const flyTime = baseTime / selectedUfo.speed;
+            ufoContainer.style.animation = `flyAcross ${flyTime}ms linear`;
+            
+            // 時間バーをリセット
+            wordStartTime = Date.now();
+            updateTimeBar();
+            
+            // UFOが画面外に出たら処理
+            if (ufoTimer) clearTimeout(ufoTimer);
+            ufoTimer = setTimeout(() => {
+                if (currentUfo && currentUfo === ufoContainer) {
+                    currentUfo.remove();
+                    currentUfo = null;
+                    combo = 0;
+                    
+                    // プレイヤーにダメージ
+                    takeDamage(currentUfoData.hp);
+                    
+                    document.getElementById('message').textContent = `${currentUfoData.name}ににげられた！`;
+                    document.getElementById('message').className = 'message incorrect';
+                    
+                    if (playerHp > 0) {
+                        setTimeout(showNewWord, 1000);
+                    }
+                }
+            }, flyTime);
+        }
+
+        // プレイヤーがダメージを受ける
+        function takeDamage(damage) {
+            playerHp = Math.max(0, playerHp - damage);
+            document.getElementById('hpFill').style.width = playerHp + '%';
+            
+            // ダメージ表示
+            const damageText = document.createElement('div');
+            damageText.className = 'damage';
+            damageText.textContent = `-${damage}`;
+            damageText.style.left = '100px';
+            damageText.style.top = '60px';
+            document.body.appendChild(damageText);
+            
+            setTimeout(() => damageText.remove(), 1000);
+            
+            if (playerHp <= 0) {
+                endGame();
+            }
+        }
+
+        // 時間バーを更新
+        function updateTimeBar() {
+            if (!gameActive || !currentUfo) return;
+            
+            const elapsed = Date.now() - wordStartTime;
+            const baseTime = 8000 - (level * 1000);
+            const flyTime = baseTime / currentUfoData.speed;
+            const percentage = Math.min((elapsed / flyTime) * 100, 100);
+            
+            document.getElementById('timeBar').style.width = percentage + '%';
+            
+            if (percentage < 100) {
+                requestAnimationFrame(updateTimeBar);
+            }
+        }
+
+        // UFOを撃つ関数
+        function shootUfo() {
+            if (!currentUfo) return;
+            
+            if (ufoTimer) {
+                clearTimeout(ufoTimer);
+                ufoTimer = null;
+            }
+            
+            const ufoRect = currentUfo.getBoundingClientRect();
+            const gameContainer = document.querySelector('.game-container');
+            const containerRect = gameContainer.getBoundingClientRect();
+            
+            // レーザーを作成
+            const laser = document.createElement('div');
+            laser.className = 'laser';
+            laser.style.top = (ufoRect.top + ufoRect.height / 2) + 'px';
+            laser.style.left = containerRect.left + 'px';
+            document.body.appendChild(laser);
+            
+            // 攻撃ポイント表示
+            const points = document.createElement('div');
+            points.className = 'attack-points';
+            points.textContent = `+${currentUfoData.points}`;
+            points.style.left = (ufoRect.left + 20) + 'px';
+            points.style.top = (ufoRect.top - 20) + 'px';
+            document.body.appendChild(points);
+            
+            setTimeout(() => points.remove(), 1000);
+            
+            // 爆発エフェクト
+            setTimeout(() => {
+                laser.remove();
+                
+                const explosion = document.createElement('div');
+                explosion.className = 'explosion';
+                explosion.style.top = (ufoRect.top - 20) + 'px';
+                explosion.style.left = (ufoRect.left - 10) + 'px';
+                document.body.appendChild(explosion);
+                
+                currentUfo.style.animation = 'explode 0.6s ease-out forwards';
+                
+                setTimeout(() => {
+                    explosion.remove();
+                    if (currentUfo) {
+                        currentUfo.remove();
+                        currentUfo = null;
+                    }
+                }, 600);
+            }, 200);
+        }
+
+        // ゲームを始める関数
+        function startGame() {
+            score = 0;
+            timeLeft = 60;
+            correctCount = 0;
+            level = 1;
+            combo = 0;
+            gameActive = true;
+            playerHp = 100;
+            typedIndex = 0;
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('correct').textContent = correctCount;
+            document.getElementById('levelIndicator').textContent = 'レベル 1';
+            document.getElementById('inputBox').disabled = false;
+            document.getElementById('inputBox').value = '';
+            document.getElementById('inputBox').focus();
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('message').textContent = '';
+            document.getElementById('romajiHint').textContent = '';
+            document.getElementById('timeBar').style.width = '0%';
+            document.getElementById('hpFill').style.width = '100%';
+            
+            showNewWord();
+            startTimer();
+        }
+
+        // タイマーを始める関数
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // 文字を表示する関数
+        function updateWordDisplay() {
+            let display = '';
+            const chars = currentWord.split('');
+            
+            for (let i = 0; i < chars.length; i++) {
+                if (i < typedIndex) {
+                    display += `<span class="typed-chars">${chars[i]}</span>`;
+                } else if (i === typedIndex) {
+                    display += `<span class="current-char">${chars[i]}</span>`;
+                } else {
+                    display += chars[i];
+                }
+            }
+            
+            document.getElementById('wordDisplay').innerHTML = display;
+            
+            // ローマ字ヒントも更新
+            updateRomajiHint();
+        }
+        
+        // ローマ字ヒントを更新する関数
+        function updateRomajiHint() {
+            if (!currentRomajiHint) return;
+            
+            let romajiDisplay = '';
+            const inputLength = currentInputRomaji.length;
+            
+            for (let i = 0; i < currentRomajiHint.length; i++) {
+                if (i < inputLength) {
+                    romajiDisplay += `<span class="typed-chars">${currentRomajiHint[i]}</span>`;
+                } else if (i === inputLength) {
+                    romajiDisplay += `<span class="current-char">${currentRomajiHint[i]}</span>`;
+                } else {
+                    romajiDisplay += currentRomajiHint[i];
+                }
+            }
+            
+            document.getElementById('romajiHint').innerHTML = romajiDisplay;
+        }
+
+        // 新しい単語を表示する関数
+        function showNewWord() {
+            const words = wordLists[level];
+            currentWord = words[Math.floor(Math.random() * words.length)];
+            typedIndex = 0;
+            currentInputRomaji = '';
+            hasError = false;
+            
+            // ローマ字のヒントを表示
+            const romajiHints = getRomajiVariations(currentWord);
+            currentRomajiHint = romajiHints[0];
+            
+            updateWordDisplay();
+            document.getElementById('inputBox').value = '';
+            
+            // UFOを作成
+            createUfo();
+        }
+
+        // ひらがなのローマ字バリエーションを取得（簡略版）
+        function getRomajiVariations(hiragana) {
+            let romaji = '';
+            
+            for (let i = 0; i < hiragana.length; i++) {
+                const char = hiragana[i];
+                
+                // 特殊な組み合わせをチェック
+                if (i + 1 < hiragana.length) {
+                    const twoChars = hiragana.substr(i, 2);
+                    const twoCharPatterns = getTwoCharPatterns(twoChars);
+                    if (twoCharPatterns.length > 0) {
+                        romaji += twoCharPatterns[0];
+                        i++;
+                        continue;
+                    }
+                }
+                
+                // 1文字の変換
+                const patterns = getCharPatterns(char);
+                if (patterns.length > 0) {
+                    romaji += patterns[0];
+                } else {
+                    romaji += hiraganaToRomaji(char);
+                }
+            }
+            
+            return [romaji];
+        }
+
+        // ひらがなをローマ字に変換する関数（基本）
+        function hiraganaToRomaji(hiragana) {
+            const basicMap = {
+                'あ': 'a', 'い': 'i', 'う': 'u', 'え': 'e', 'お': 'o',
+                'か': 'ka', 'き': 'ki', 'く': 'ku', 'け': 'ke', 'こ': 'ko',
+                'が': 'ga', 'ぎ': 'gi', 'ぐ': 'gu', 'げ': 'ge', 'ご': 'go',
+                'さ': 'sa', 'す': 'su', 'せ': 'se', 'そ': 'so',
+                'ざ': 'za', 'ず': 'zu', 'ぜ': 'ze', 'ぞ': 'zo',
+                'た': 'ta', 'て': 'te', 'と': 'to',
+                'だ': 'da', 'ぢ': 'di', 'づ': 'du', 'で': 'de', 'ど': 'do',
+                'な': 'na', 'に': 'ni', 'ぬ': 'nu', 'ね': 'ne', 'の': 'no',
+                'は': 'ha', 'ひ': 'hi', 'へ': 'he', 'ほ': 'ho',
+                'ば': 'ba', 'び': 'bi', 'ぶ': 'bu', 'べ': 'be', 'ぼ': 'bo',
+                'ぱ': 'pa', 'ぴ': 'pi', 'ぷ': 'pu', 'ぺ': 'pe', 'ぽ': 'po',
+                'ま': 'ma', 'み': 'mi', 'む': 'mu', 'め': 'me', 'も': 'mo',
+                'や': 'ya', 'ゆ': 'yu', 'よ': 'yo',
+                'ら': 'ra', 'り': 'ri', 'る': 'ru', 'れ': 're', 'ろ': 'ro',
+                'わ': 'wa', 'を': 'wo',
+                'ー': '-'
+            };
+            
+            return basicMap[hiragana] || hiragana;
+        }
+
+        // ローマ字入力が正しいかチェック（複数パターン対応）
+        function checkRomajiInput(input, hiragana) {
+            // すべての可能な入力パターンを生成
+            const patterns = generateAllPatterns(hiragana);
+            
+            // 入力がいずれかのパターンと一致するかチェック
+            return patterns.some(pattern => pattern === input);
+        }
+
+        // 部分的な入力をチェック
+        function checkPartialInput(input, targetWord, startIndex) {
+            const remainingWord = targetWord.substring(startIndex);
+            const possiblePatterns = generateAllPatterns(remainingWord);
+            
+            // 入力が可能なパターンの先頭と一致するかチェック
+            return possiblePatterns.some(pattern => pattern.startsWith(input));
+        }
+
+        // すべての可能な入力パターンを生成
+        function generateAllPatterns(hiragana) {
+            const patterns = [];
+            
+            function generatePattern(index, current) {
+                if (index >= hiragana.length) {
+                    patterns.push(current);
+                    return;
+                }
+                
+                // 2文字の組み合わせをチェック
+                if (index + 1 < hiragana.length) {
+                    const twoChars = hiragana.substr(index, 2);
+                    const twoCharPatterns = getTwoCharPatterns(twoChars);
+                    if (twoCharPatterns.length > 0) {
+                        for (const pattern of twoCharPatterns) {
+                            generatePattern(index + 2, current + pattern);
+                        }
+                        return;
+                    }
+                }
+                
+                // 1文字のパターン
+                const char = hiragana[index];
+                const charPatterns = getCharPatterns(char);
+                for (const pattern of charPatterns) {
+                    generatePattern(index + 1, current + pattern);
+                }
+            }
+            
+            generatePattern(0, '');
+            return patterns;
+        }
+
+        // 2文字の組み合わせのパターンを取得
+        function getTwoCharPatterns(twoChars) {
+            const patterns = {
+                'しゃ': ['sya', 'sha', 'siya', 'shya'],
+                'しゅ': ['syu', 'shu', 'siyu', 'shyu'],
+                'しょ': ['syo', 'sho', 'siyo', 'shyo'],
+                'ちゃ': ['tya', 'cha', 'tiya', 'chya'],
+                'ちゅ': ['tyu', 'chu', 'tiyu', 'chyu'],
+                'ちょ': ['tyo', 'cho', 'tiyo', 'chyo'],
+                'じゃ': ['ja', 'zya', 'jya', 'ziya', 'jiya'],
+                'じゅ': ['ju', 'zyu', 'jyu', 'ziyu', 'jiyu'],
+                'じょ': ['jo', 'zyo', 'jyo', 'ziyo', 'jiyo'],
+                'きゃ': ['kya'],
+                'きゅ': ['kyu'],
+                'きょ': ['kyo'],
+                'にゃ': ['nya'],
+                'にゅ': ['nyu'],
+                'にょ': ['nyo'],
+                'ひゃ': ['hya'],
+                'ひゅ': ['hyu'],
+                'ひょ': ['hyo'],
+                'みゃ': ['mya'],
+                'みゅ': ['myu'],
+                'みょ': ['myo'],
+                'りゃ': ['rya'],
+                'りゅ': ['ryu'],
+                'りょ': ['ryo'],
+                'ぎゃ': ['gya'],
+                'ぎゅ': ['gyu'],
+                'ぎょ': ['gyo'],
+                'びゃ': ['bya'],
+                'びゅ': ['byu'],
+                'びょ': ['byo'],
+                'ぴゃ': ['pya'],
+                'ぴゅ': ['pyu'],
+                'ぴょ': ['pyo'],
+                'ふぁ': ['fa', 'fwa', 'huxa', 'fuxa'],
+                'ふぃ': ['fi', 'fwi', 'huxi', 'fuxi'],
+                'ふぇ': ['fe', 'fwe', 'huxe', 'fuxe'],
+                'ふぉ': ['fo', 'fwo', 'huxo', 'fuxo'],
+                'でぃ': ['dhi', 'dexi', 'deli'],
+                'てぃ': ['thi', 'texi', 'teli'],
+                'っか': ['kka', 'cka'],
+                'っき': ['kki', 'cki'],
+                'っく': ['kku', 'cku'],
+                'っけ': ['kke', 'cke'],
+                'っこ': ['kko', 'cko'],
+                'っさ': ['ssa'],
+                'っし': ['ssi', 'sshi', 'cci'],
+                'っす': ['ssu'],
+                'っせ': ['sse'],
+                'っそ': ['sso'],
+                'った': ['tta'],
+                'っち': ['tti', 'cchi'],
+                'っつ': ['ttu', 'ttsu'],
+                'って': ['tte'],
+                'っと': ['tto'],
+                'っぱ': ['ppa'],
+                'っぴ': ['ppi'],
+                'っぷ': ['ppu'],
+                'っぺ': ['ppe'],
+                'っぽ': ['ppo']
+            };
+            
+            return patterns[twoChars] || [];
+        }
+
+        // 1文字のパターンを取得
+        function getCharPatterns(char) {
+            const patterns = {
+                'あ': ['a'], 'い': ['i'], 'う': ['u'], 'え': ['e'], 'お': ['o'],
+                'か': ['ka', 'ca'], 'き': ['ki'], 'く': ['ku', 'cu', 'qu'], 'け': ['ke'], 'こ': ['ko', 'co'],
+                'が': ['ga'], 'ぎ': ['gi'], 'ぐ': ['gu'], 'げ': ['ge'], 'ご': ['go'],
+                'さ': ['sa'], 'し': ['si', 'shi', 'ci'], 'す': ['su'], 'せ': ['se'], 'そ': ['so'],
+                'ざ': ['za'], 'じ': ['zi', 'ji'], 'ず': ['zu'], 'ぜ': ['ze'], 'ぞ': ['zo'],
+                'た': ['ta'], 'ち': ['ti', 'chi'], 'つ': ['tu', 'tsu'], 'て': ['te'], 'と': ['to'],
+                'だ': ['da'], 'ぢ': ['di'], 'づ': ['du'], 'で': ['de'], 'ど': ['do'],
+                'な': ['na'], 'に': ['ni'], 'ぬ': ['nu'], 'ね': ['ne'], 'の': ['no'],
+                'は': ['ha'], 'ひ': ['hi'], 'ふ': ['hu', 'fu'], 'へ': ['he'], 'ほ': ['ho'],
+                'ば': ['ba'], 'び': ['bi'], 'ぶ': ['bu'], 'べ': ['be'], 'ぼ': ['bo'],
+                'ぱ': ['pa'], 'ぴ': ['pi'], 'ぷ': ['pu'], 'ぺ': ['pe'], 'ぽ': ['po'],
+                'ま': ['ma'], 'み': ['mi'], 'む': ['mu'], 'め': ['me'], 'も': ['mo'],
+                'や': ['ya'], 'ゆ': ['yu'], 'よ': ['yo'],
+                'ら': ['ra', 'la'], 'り': ['ri', 'li'], 'る': ['ru', 'lu'], 'れ': ['re', 'le'], 'ろ': ['ro', 'lo'],
+                'わ': ['wa'], 'を': ['wo'], 'ん': ['n', 'nn', 'xn'],
+                'ー': ['-'],
+                'っ': ['xtu', 'xtsu', 'ltu', 'ltsu']
+            };
+            
+            return patterns[char] || [char];
+        }
+
+        // 現在の文字に必要なローマ字の長さを計算
+        function getRequiredLength(hiragana, index) {
+            if (index >= hiragana.length) return 0;
+            
+            // 2文字の組み合わせをチェック
+            if (index + 1 < hiragana.length) {
+                const twoChars = hiragana.substr(index, 2);
+                const patterns = getTwoCharPatterns(twoChars);
+                if (patterns.length > 0) {
+                    return Math.min(...patterns.map(p => p.length));
+                }
+            }
+            
+            // 1文字の場合
+            const char = hiragana[index];
+            const patterns = getCharPatterns(char);
+            return Math.min(...patterns.map(p => p.length));
+        }
+
+        // 入力された文字数から進捗を計算（改良版）
+        function calculateProgress(input, hiragana) {
+            let totalInput = '';
+            let hiraganaIndex = 0;
+            let tempInput = input;
+            
+            while (hiraganaIndex < hiragana.length && totalInput.length < input.length) {
+                const remainingHiragana = hiragana.substring(hiraganaIndex);
+                const remainingInput = input.substring(totalInput.length);
+                
+                // 特殊なケース: 「ん」の処理
+                if (hiragana[hiraganaIndex] === 'ん') {
+                    // nn, xnで始まる場合
+                    if (remainingInput.startsWith('nn')) {
+                        totalInput += 'nn';
+                        hiraganaIndex += 1;
+                        continue;
+                    } else if (remainingInput.startsWith('xn')) {
+                        totalInput += 'xn';
+                        hiraganaIndex += 1;
+                        continue;
+                    } else if (remainingInput.startsWith('n')) {
+                        // nで始まる場合
+                        totalInput += 'n';
+                        hiraganaIndex += 1;
+                        continue;
+                    }
+                }
+                
+                // 2文字の組み合わせをチェック
+                let matched = false;
+                if (hiraganaIndex + 1 < hiragana.length) {
+                    const twoChars = hiragana.substr(hiraganaIndex, 2);
+                    const patterns = getTwoCharPatterns(twoChars);
+                    
+                    for (const pattern of patterns) {
+                        if (remainingInput.startsWith(pattern)) {
+                            totalInput += pattern;
+                            hiraganaIndex += 2;
+                            matched = true;
+                            break;
+                        } else if (pattern.startsWith(remainingInput)) {
+                            // 部分的に一致
+                            return hiraganaIndex;
+                        }
+                    }
+                }
+                
+                // 1文字の場合
+                if (!matched) {
+                    const char = hiragana[hiraganaIndex];
+                    const patterns = getCharPatterns(char);
+                    
+                    for (const pattern of patterns) {
+                        if (remainingInput.startsWith(pattern)) {
+                            totalInput += pattern;
+                            hiraganaIndex += 1;
+                            matched = true;
+                            break;
+                        } else if (pattern.startsWith(remainingInput)) {
+                            // 部分的に一致
+                            return hiraganaIndex;
+                        }
+                    }
+                }
+                
+                if (!matched) {
+                    return -1; // 間違い
+                }
+            }
+            
+            return hiraganaIndex;
+        }
+
+        // 入力をチェックする関数
+        document.getElementById('inputBox').addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            
+            // エラー状態の場合、BackspaceとDelete以外のキーを無視
+            if (hasError && e.key !== 'Backspace' && e.key !== 'Delete') {
+                e.preventDefault();
+                return;
+            }
+        });
+        
+        document.getElementById('inputBox').addEventListener('input', (e) => {
+            if (!gameActive) return;
+            
+            const input = e.target.value.toLowerCase();
+            
+            // 前回より短くなった場合（削除された場合）
+            if (input.length < currentInputRomaji.length) {
+                hasError = false;
+                currentInputRomaji = input;
+                // 再計算
+                const progress = calculateProgress(input, currentWord);
+                if (progress >= 0) {
+                    typedIndex = progress;
+                    updateWordDisplay();
+                }
+                return;
+            }
+            
+            // 新しい文字が追加された場合のみ音を鳴らす
+            if (input.length > currentInputRomaji.length && !hasError) {
+                playSound('type');
+            }
+            
+            currentInputRomaji = input;
+            
+            // 進捗を計算
+            const progress = calculateProgress(input, currentWord);
+            
+            if (progress === -1) {
+                // 間違い
+                if (!hasError) {
+                    playSound('miss');
+                    hasError = true;
+                    combo = 0;
+                }
+                return;
+            }
+            
+            hasError = false;
+            typedIndex = progress;
+            updateWordDisplay();
+            
+            if (checkRomajiInput(input, currentWord)) {
+                // 正解！
+                playSound('correct');
+                shootUfo();
+                correctCount++;
+                combo++;
+                
+                // 時間ボーナス（速く打つほど高得点）
+                const timeTaken = Date.now() - wordStartTime;
+                const timeBonus = Math.max(1, 5 - Math.floor(timeTaken / 2000));
+                
+                score += currentUfoData.points * level * timeBonus * (combo > 5 ? 2 : 1);
+                
+                document.getElementById('score').textContent = score;
+                document.getElementById('correct').textContent = correctCount;
+                document.getElementById('wordDisplay').classList.add('correct');
+                document.getElementById('message').textContent = `${currentUfoData.name}をたおした！`;
+                document.getElementById('message').className = 'message correct';
+                
+                // コンボ表示
+                if (combo > 1) {
+                    const comboDisplay = document.getElementById('comboDisplay');
+                    comboDisplay.textContent = `コンボ x${combo}`;
+                    comboDisplay.classList.add('show');
+                    setTimeout(() => comboDisplay.classList.remove('show'), 1000);
+                }
+                
+                // レベルアップチェック
+                if (correctCount % 5 === 0 && level < 5) {
+                    level++;
+                    document.getElementById('levelIndicator').textContent = `レベル ${level}`;
+                    document.getElementById('message').textContent = `レベルアップ！レベル ${level} だ！`;
+                }
+                
+                // 次の単語
+                e.target.value = '';
+                typedIndex = 0;
+                currentInputRomaji = '';
+                hasError = false;
+                setTimeout(showNewWord, 1000);
+            }
+        });
+
+        // ゲームを終わる関数
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            
+            if (ufoTimer) {
+                clearTimeout(ufoTimer);
+                ufoTimer = null;
+            }
+            
+            if (currentUfo) {
+                currentUfo.remove();
+                currentUfo = null;
+            }
+            
+            document.getElementById('inputBox').disabled = true;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('wordDisplay').textContent = 'ゲームしゅうりょう！';
+            document.getElementById('romajiHint').textContent = '';
+            document.getElementById('timeBar').style.width = '0%';
+            
+            let rank = '';
+            if (playerHp <= 0) {
+                rank = 'ちきゅうをまもれなかった...';
+            } else if (score >= 1500) {
+                rank = 'ギャラクシーマスター！';
+            } else if (score >= 1000) {
+                rank = 'スペースエース！';
+            } else if (score >= 700) {
+                rank = 'UFOハンター！';
+            } else if (score >= 400) {
+                rank = 'しょきゅうパイロット！';
+            } else {
+                rank = 'もっとれんしゅうしよう！';
+            }
+            
+            document.getElementById('message').textContent = `${rank} スコア: ${score}点`;
+            document.getElementById('message').className = 'message';
+        }
+
+        // スペースキーでゲーム開始
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' && !gameActive && !document.getElementById('startBtn').disabled) {
+                e.preventDefault();
+                startGame();
+            }
+        });
+        
+        // ページが読み込まれたら星を作る
+        window.onload = () => {
+            createStars();
+            // フォーカスを外す
+            document.getElementById('inputBox').blur();
+        };
+    </script>
+</body>
+</html>
